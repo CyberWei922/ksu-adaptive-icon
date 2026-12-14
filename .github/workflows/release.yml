@@ -1,0 +1,130 @@
+name: Release KSU Module
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (leave empty to use module.prop version)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version metadata
+        id: meta
+        run: |
+          PROP_VER="$(grep -E '^version=' module/module.prop | head -n1 | cut -d= -f2 | tr -d '\r\n')"
+          PROP_CODE="$(grep -E '^versionCode=' module/module.prop | head -n1 | cut -d= -f2 | tr -d '\r\n')"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.tag }}" ]]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="$PROP_VER"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "versionCode=$PROP_CODE" >> "$GITHUB_OUTPUT"
+          echo "Tag=$TAG, module.prop version=$PROP_VER, versionCode=$PROP_CODE"
+          if [[ "$TAG" != "$PROP_VER" ]]; then
+            echo "::error::Tag ($TAG) does not match module/module.prop version ($PROP_VER)"
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Ninja and zip
+        run: sudo apt-get update && sudo apt-get install -y ninja-build zip
+
+      - name: Set up Android SDK & NDK r28c
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Platform 35, Build-Tools 35.0.0 & NDK 28.2.13676358
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;28.2.13676358"
+
+      - name: Fetch native dependencies
+        run: bash scripts/setup-deps.sh
+
+      - name: Run unit tests & build release package
+        env:
+          MODULE_VERSION: ${{ steps.meta.outputs.tag }}
+        run: bash build.sh
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          python3 - "${{ steps.meta.outputs.tag }}" > /tmp/release_notes.md <<'PY'
+          import pathlib, re, sys
+          tag = sys.argv[1]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"(^##\s+{re.escape(tag)}\b.*?)(?=^##\s+v|\Z)", text, flags=re.M | re.S)
+          if m:
+              print(m.group(1).strip())
+          else:
+              print(f"Release {tag}")
+          PY
+          cat /tmp/release_notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          ZIP="dist/ksu-adaptive-icon-${TAG}.zip"
+          SHA="dist/ksu-adaptive-icon-${TAG}.zip.sha256"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" "$SHA" --clobber
+            gh release edit "$TAG" --notes-file /tmp/release_notes.md
+          else
+            gh release create "$TAG" "$ZIP" "$SHA" \
+              --title "KSU Adaptive Icon Fix ${TAG}" \
+              --notes-file /tmp/release_notes.md
+          fi
+
+      - name: Update update.json on main branch
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          CODE: ${{ steps.meta.outputs.versionCode }}
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 - "$TAG" "$CODE" "${GITHUB_REPOSITORY}" <<'PY'
+          import json, pathlib, sys
+          tag, code, repo = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          data = {
+              "version": tag,
+              "versionCode": code,
+              "zipUrl": f"https://github.com/{repo}/releases/download/{tag}/ksu-adaptive-icon-{tag}.zip",
+              "changelog": f"https://raw.githubusercontent.com/{repo}/main/CHANGELOG.md",
+          }
+          pathlib.Path("update.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          PY
+          if ! git diff --quiet update.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add update.json
+            git commit -m "chore(release): update update.json for ${TAG}"
+            git push origin main
+          else
+            echo "update.json is already up to date for ${TAG}"
+          fi

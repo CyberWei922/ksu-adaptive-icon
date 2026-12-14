@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#161b22" media="(prefers-color-scheme: dark)" />
+  <title>KSU Adaptive Icon Fix</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <h1 id="pageTitle">自适应图标修复</h1>
+        <p class="subtitle" id="statusText">正在读取模块状态…</p>
+      </div>
+      <span class="version-pill">v1.0.0</span>
+    </div>
+  </header>
+
+  <main class="pages">
+    <!-- ==================== TAB 1: HOME / STRATEGY ==================== -->
+    <section id="tab-home" class="tab-page active">
+      <div class="card hero-card">
+        <div class="hero-row">
+          <div>
+            <div class="hero-title">模块总开关</div>
+            <div class="hero-desc" id="heroDesc">已启用 · 自动适配未规范的桌面图标</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="optEnabled" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-num" id="statModify">0</div>
+            <div class="stat-label">修改组</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statKeep">0</div>
+            <div class="stat-label">不修改组</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statScope">0</div>
+            <div class="stat-label">作用域</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">快捷操作</h2>
+        <div class="btn-stack">
+          <button id="btnSaveAndRefresh" class="btn primary">保存配置 · 清理缓存并重启桌面</button>
+          <button id="btnRestartOnly" class="btn secondary">仅重启桌面</button>
+        </div>
+        <p class="hint">清理缓存仅刷新桌面图标，不会影响桌面图标排列和文件夹布局。</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">全局设置</h2>
+
+        <div class="setting-row compact">
+          <div class="setting-title">修复方形内嵌图标的白边问题</div>
+          <label class="switch">
+            <input type="checkbox" id="optFullBleed" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row compact">
+          <div class="setting-title">修复白底偏小图标</div>
+          <label class="switch">
+            <input type="checkbox" id="optWhitePlate" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row compact">
+          <div class="setting-title">增强模式（深度排查图标）</div>
+          <label class="switch">
+            <input type="checkbox" id="optFakeAdaptive" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row compact">
+          <div class="setting-title">自适应取色覆盖</div>
+          <label class="switch">
+            <input type="checkbox" id="optAdaptiveBg" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row compact">
+          <div class="setting-title">全局默认缩放</div>
+          <div class="stepper" id="globalStepper">
+            <button type="button" class="step-btn minus" aria-label="减小">−</button>
+            <span class="step-val" id="valGlobalScale">1.00x</span>
+            <button type="button" class="step-btn plus" aria-label="增大">＋</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: APPS (SEGMENTED TWO GROUPS) ==================== -->
+    <section id="tab-apps" class="tab-page apps-page">
+      <div class="apps-fixed-head">
+        <div class="search-row">
+          <input type="search" id="searchInput" class="search-input" placeholder="搜索应用名或包名…" />
+          <button id="btnSyncApps" class="icon-btn" title="刷新图标与列表">↻</button>
+        </div>
+
+        <div class="segmented" id="groupSegment">
+          <button type="button" class="seg-btn active" data-group="modify">
+            <span>修改组</span>
+            <em class="seg-count" id="modifyCount">0</em>
+          </button>
+          <button type="button" class="seg-btn" data-group="keep">
+            <span>不修改组</span>
+            <em class="seg-count" id="keepCount">0</em>
+          </button>
+        </div>
+      </div>
+
+      <div id="appListScroll" class="scrollable-list">
+        <div id="appList" class="app-list">
+          <div class="empty-card">正在加载应用列表…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LOGS & SCOPE ==================== -->
+    <section id="tab-logs" class="tab-page">
+      <div class="card">
+        <div class="card-head-row">
+          <h2 class="card-title">生效作用域（scope.txt）</h2>
+          <button id="btnRefreshLogs" class="btn-chip">刷新</button>
+        </div>
+        <div id="scopeChips" class="chip-wrap">
+          <span class="scope-chip">加载中…</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <h2 class="card-title">模块运行日志（KsuIconFix）</h2>
+          <button id="btnClearDetected" class="btn-chip">清空检测缓存</button>
+        </div>
+        <pre id="logView" class="log-box">加载中…</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Save Bar -->
+  <div id="dirtyBar" class="dirty-bar hidden">
+    <span>配置已修改，尚未应用到桌面</span>
+    <button id="btnApplyDirty" class="btn primary small">保存并生效</button>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="tab-home" data-title="自适应图标修复">
+      <svg viewBox="0 0 24 24" class="nav-icon"><path d="M12 3L4 9v12h5v-7h6v7h5V9z" fill="currentColor"/></svg>
+      <span>策略</span>
+    </button>
+    <button class="nav-item" data-tab="tab-apps" data-title="应用管理">
+      <svg viewBox="0 0 24 24" class="nav-icon"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z" fill="currentColor"/></svg>
+      <span>应用 <em id="navAppBadge" class="nav-badge">0</em></span>
+    </button>
+    <button class="nav-item" data-tab="tab-logs" data-title="作用域与日志">
+      <svg viewBox="0 0 24 24" class="nav-icon"><path d="M4 5h16v2H4V5zm0 6h16v2H4v-2zm0 6h10v2H4v-2z" fill="currentColor"/></svg>
+      <span>日志</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>

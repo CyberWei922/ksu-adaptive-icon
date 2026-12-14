@@ -1,0 +1,7 @@
+id=ksu_adaptive_icon
+name=KSU Adaptive Icon Fix
+version=v1.0.0
+versionCode=10000
+author=CyberWei922
+description=Auto-fix white-bordered legacy & fake-adaptive app icons with adaptive solid/gradient background coverage across Pixel Launcher, 3rd-party launchers, SystemUI and Settings via Zygisk + LSPlant (no LSPosed needed). Includes zero-daemon KSU WebUI.
+updateJson=https://raw.githubusercontent.com/CyberWei922/ksu-adaptive-icon/main/update.json

@@ -1,0 +1,389 @@
+diff --git a/lsplant/src/main/jni/art/mirror/class.cxx b/lsplant/src/main/jni/art/mirror/class.cxx
+index 5784193..e8eb5a4 100644
+--- a/lsplant/src/main/jni/art/mirror/class.cxx
++++ b/lsplant/src/main/jni/art/mirror/class.cxx
+@@ -1,4 +1,5 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include <parallel_hashmap/phmap.h>
+ 
+@@ -6,7 +7,6 @@ module;
+ 
+ export module lsplant:clazz;
+ 
+-import std;
+ 
+ import :common;
+ import :art_method;
+@@ -65,7 +65,8 @@ private:
+             if (new_status == initialized_status) {
+                 BackupClassMethods(GetClassDef_(h.Get()), self);
+             }
+-            return backup(h, new_status, self);
++            backup(h, new_status, self);
++            return;
+         };
+ 
+     inline static auto SetStatus_ =
+@@ -75,7 +76,8 @@ private:
+             if (new_status == static_cast<int>(initialized_status)) {
+                 BackupClassMethods(GetClassDef_(h.Get()), self);
+             }
+-            return backup(h, new_status, self);
++            backup(h, new_status, self);
++            return;
+         };
+ 
+     inline static auto TrivialSetStatus_ =
+@@ -85,7 +87,8 @@ private:
+             if (new_status == initialized_status) {
+                 BackupClassMethods(GetClassDef_(h.Get()), self);
+             }
+-            return backup(h, new_status, self);
++            backup(h, new_status, self);
++            return;
+         };
+ 
+     inline static auto ClassSetStatus_ =
+@@ -95,7 +98,8 @@ private:
+             if (new_status == static_cast<int>(initialized_status)) {
+                 BackupClassMethods(GetClassDef_(thiz), self);
+             }
+-            return backup(thiz, new_status, self);
++            backup(thiz, new_status, self);
++            return;
+         };
+ 
+ public:
+diff --git a/lsplant/src/main/jni/art/runtime/art_method.cxx b/lsplant/src/main/jni/art/runtime/art_method.cxx
+index 85ee6be..180808a 100644
+--- a/lsplant/src/main/jni/art/runtime/art_method.cxx
++++ b/lsplant/src/main/jni/art/runtime/art_method.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "logging.hpp"
+ 
+ export module lsplant:art_method;
+ 
+-import std;
+ 
+ import :common;
+ import hook_helper;
+diff --git a/lsplant/src/main/jni/art/runtime/class_linker.cxx b/lsplant/src/main/jni/art/runtime/class_linker.cxx
+index 1f5535d..3919b43 100644
+--- a/lsplant/src/main/jni/art/runtime/class_linker.cxx
++++ b/lsplant/src/main/jni/art/runtime/class_linker.cxx
+@@ -1,4 +1,5 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include <sys/types.h>
+ 
+@@ -6,7 +7,6 @@ module;
+ 
+ export module lsplant:class_linker;
+ 
+-import std;
+ 
+ import :art_method;
+ import :thread;
+@@ -56,21 +56,21 @@ private:
+         <MemBackup auto backup>
+         (ArtMethod *method, Thread *thread, const void *native_method,
+          bool is_fast) static -> void {
+-            return backup(MayGetBackup(method), thread, native_method, is_fast);
++            backup(MayGetBackup(method), thread, native_method, is_fast);
+         };
+ 
+     inline static auto UnregisterNativeThread_ =
+         "_ZN3art6mirror9ArtMethod16UnregisterNativeEPNS_6ThreadE"_sym.hook->*[]
+         <MemBackup auto backup>
+         (ArtMethod *method, Thread *thread) static -> void {
+-            return backup(MayGetBackup(method), thread);
++            backup(MayGetBackup(method), thread);
+         };
+ 
+     inline static auto RegisterNativeFast_ =
+         "_ZN3art9ArtMethod14RegisterNativeEPKvb"_sym.hook->*[]
+         <MemBackup auto backup>
+         (ArtMethod *method, const void *native_method, bool is_fast) static -> void {
+-            return backup(MayGetBackup(method), native_method, is_fast);
++            backup(MayGetBackup(method), native_method, is_fast);
+         };
+ 
+     inline static auto RegisterNativeFastWithReturn_ =
+@@ -92,7 +92,7 @@ private:
+         "_ZN3art9ArtMethod16UnregisterNativeEv"_sym.hook->*[]
+         <MemBackup auto backup>
+         (ArtMethod *method) static -> void {
+-            return backup(MayGetBackup(method));
++            backup(MayGetBackup(method));
+         };
+ 
+     inline static auto RegisterNativeClassLinker_ =
+@@ -106,7 +106,7 @@ private:
+         "_ZN3art11ClassLinker16UnregisterNativeEPNS_6ThreadEPNS_9ArtMethodE"_sym.hook->*[]
+         <MemBackup auto backup>
+         (ClassLinker *thiz, Thread *self, ArtMethod *method) static -> void {
+-            return backup(thiz, self, MayGetBackup(method));
++            backup(thiz, self, MayGetBackup(method));
+         };
+ 
+     static void RestoreBackup(const dex::ClassDef *class_def, art::Thread *self) {
+diff --git a/lsplant/src/main/jni/art/runtime/dex_file.cxx b/lsplant/src/main/jni/art/runtime/dex_file.cxx
+index 10a2bcf..3e97f7e 100644
+--- a/lsplant/src/main/jni/art/runtime/dex_file.cxx
++++ b/lsplant/src/main/jni/art/runtime/dex_file.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "logging.hpp"
+ 
+ export module lsplant:dex_file;
+ 
+-import std;
+ 
+ import :common;
+ import hook_helper;
+diff --git a/lsplant/src/main/jni/art/runtime/gc/scoped_gc_critical_section.cxx b/lsplant/src/main/jni/art/runtime/gc/scoped_gc_critical_section.cxx
+index 76b9146..f30faa3 100644
+--- a/lsplant/src/main/jni/art/runtime/gc/scoped_gc_critical_section.cxx
++++ b/lsplant/src/main/jni/art/runtime/gc/scoped_gc_critical_section.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include <android/api-level.h>
+ 
+ export module lsplant:scope_gc_critical_section;
+ 
+-import std;
+ 
+ import :thread;
+ import :common;
+diff --git a/lsplant/src/main/jni/art/runtime/handle.cxx b/lsplant/src/main/jni/art/runtime/handle.cxx
+index 4a250d5..1cc61ed 100644
+--- a/lsplant/src/main/jni/art/runtime/handle.cxx
++++ b/lsplant/src/main/jni/art/runtime/handle.cxx
+@@ -1,6 +1,7 @@
++module;
++#include "std_all.hpp"
+ export module lsplant:handle;
+ 
+-import std;
+ 
+ import :art_method;
+ 
+diff --git a/lsplant/src/main/jni/art/runtime/instrumentation.cxx b/lsplant/src/main/jni/art/runtime/instrumentation.cxx
+index 32876cd..c1909c3 100644
+--- a/lsplant/src/main/jni/art/runtime/instrumentation.cxx
++++ b/lsplant/src/main/jni/art/runtime/instrumentation.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "logging.hpp"
+ 
+ export module lsplant:instrumentation;
+ 
+-import std;
+ 
+ import :art_method;
+ import :common;
+diff --git a/lsplant/src/main/jni/art/runtime/jit/jit.cxx b/lsplant/src/main/jni/art/runtime/jit/jit.cxx
+index 6f4747e..42da716 100644
+--- a/lsplant/src/main/jni/art/runtime/jit/jit.cxx
++++ b/lsplant/src/main/jni/art/runtime/jit/jit.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "logging.hpp"
+ 
+ export module lsplant:jit;
+ 
+-import std;
+ 
+ import :art_method;
+ import :common;
+@@ -31,7 +31,8 @@ export class Jit {
+                 LOGD("Propagate enqueue compilation: %p -> %p", method, target);
+                 method = target;
+             }
+-            return backup(thiz, method, self);
++            backup(thiz, method, self);
++            return;
+         };
+ 
+     inline static auto AddCompileTask_ =
+@@ -44,7 +45,8 @@ export class Jit {
+                     method = b;
+                 }
+             }
+-            return backup(thiz, self, method, compilation_kind, precompile);
++            backup(thiz, self, method, compilation_kind, precompile);
++            return;
+         };
+ 
+ public:
+diff --git a/lsplant/src/main/jni/art/runtime/jit/jit_code_cache.cxx b/lsplant/src/main/jni/art/runtime/jit/jit_code_cache.cxx
+index fd0d517..715853a 100644
+--- a/lsplant/src/main/jni/art/runtime/jit/jit_code_cache.cxx
++++ b/lsplant/src/main/jni/art/runtime/jit/jit_code_cache.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "logging.hpp"
+ 
+ export module lsplant:jit_code_cache;
+ 
+-import std;
+ 
+ import :art_method;
+ import :common;
+diff --git a/lsplant/src/main/jni/art/runtime/jni/jni_id_manager.cxx b/lsplant/src/main/jni/art/runtime/jni/jni_id_manager.cxx
+index b3d1c83..2752b57 100644
+--- a/lsplant/src/main/jni/art/runtime/jni/jni_id_manager.cxx
++++ b/lsplant/src/main/jni/art/runtime/jni/jni_id_manager.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "logging.hpp"
+ 
+ export module lsplant:jni_id_manager;
+ 
+-import std;
+ 
+ import :art_method;
+ import :common;
+diff --git a/lsplant/src/main/jni/art/runtime/runtime.cxx b/lsplant/src/main/jni/art/runtime/runtime.cxx
+index 7145e52..aabff88 100644
+--- a/lsplant/src/main/jni/art/runtime/runtime.cxx
++++ b/lsplant/src/main/jni/art/runtime/runtime.cxx
+@@ -1,10 +1,10 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "logging.hpp"
+ 
+ export module lsplant:runtime;
+ 
+-import std;
+ 
+ import :common;
+ import hook_helper;
+diff --git a/lsplant/src/main/jni/art/runtime/thread.cxx b/lsplant/src/main/jni/art/runtime/thread.cxx
+index eb038bf..9d006d6 100644
+--- a/lsplant/src/main/jni/art/runtime/thread.cxx
++++ b/lsplant/src/main/jni/art/runtime/thread.cxx
+@@ -1,8 +1,8 @@
+ module;
++#include "std_all.hpp"
+ 
+ export module lsplant:thread;
+ 
+-import std;
+ 
+ import hook_helper;
+ 
+diff --git a/lsplant/src/main/jni/art/runtime/thread_list.cxx b/lsplant/src/main/jni/art/runtime/thread_list.cxx
+index e73397c..095d887 100644
+--- a/lsplant/src/main/jni/art/runtime/thread_list.cxx
++++ b/lsplant/src/main/jni/art/runtime/thread_list.cxx
+@@ -1,8 +1,8 @@
+ module;
++#include "std_all.hpp"
+ 
+ export module lsplant:thread_list;
+ 
+-import std;
+ 
+ import hook_helper;
+ 
+diff --git a/lsplant/src/main/jni/common.cxx b/lsplant/src/main/jni/common.cxx
+index 4a815bf..e9bae9d 100644
+--- a/lsplant/src/main/jni/common.cxx
++++ b/lsplant/src/main/jni/common.cxx
+@@ -1,4 +1,5 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include <jni.h>
+ #include <parallel_hashmap/phmap.h>
+@@ -8,7 +9,6 @@ module;
+ 
+ export module lsplant:common;
+ 
+-import std;
+ export import jni_helper;
+ export import hook_helper;
+ export import type_traits;
+diff --git a/lsplant/src/main/jni/include/utils/hook_helper.hpp b/lsplant/src/main/jni/include/utils/hook_helper.hpp
+index a130d47..298b113 100644
+--- a/lsplant/src/main/jni/include/utils/hook_helper.hpp
++++ b/lsplant/src/main/jni/include/utils/hook_helper.hpp
+@@ -255,12 +255,28 @@ inline constexpr bool is_function_wrapper_v = false;
+ template <FixedString Sym, FuncType Signature>
+ inline constexpr bool is_function_wrapper_v<Function<Sym, Signature>> = true;
+ 
++struct AnyRet {
++    template <typename T>
++    operator T() const { __builtin_unreachable(); }
++};
++struct AnyBackupFn {
++    template <typename... A>
++    AnyRet operator()(A &&...) const { __builtin_unreachable(); }
++};
++struct AnyMemBackupFn {
++    template <typename... A>
++    AnyRet operator()(A &&...) const { __builtin_unreachable(); }
++};
++template <>
++inline constexpr bool is_function_wrapper_v<AnyBackupFn> = true;
++
+ template <typename F>
+ concept Backup =
+     std::is_function_v<std::remove_pointer_t<F>> || is_function_wrapper_v<std::remove_cv_t<F>>;
+ 
+ template <typename F>
+-concept MemBackup = std::is_member_function_pointer_v<std::remove_pointer_t<F>> || Backup<F>;
++concept MemBackup = std::is_member_function_pointer_v<std::remove_pointer_t<F>> || Backup<F> ||
++                    std::is_same_v<std::remove_cv_t<F>, AnyMemBackupFn>;
+ 
+ template <FixedString S>
+ struct Symbol {
+@@ -294,8 +310,8 @@ struct Symbol {
+ 
+         template <typename F>
+         consteval auto operator->*(F && /*unused*/) const {
+-            using Signature = decltype(F::template operator()<&decltype([] static {})::operator()>);
+-            if constexpr (requires { F::template operator()<&decltype([] {})::operator()>; }) {
++            using Signature = decltype(F::template operator()<AnyBackupFn{}>);
++            if constexpr (requires { F::template operator()<AnyMemBackupFn{}>; }) {
+                 using HookerType =
+                     Hooker<S, decltype([]<class This, typename Ret, typename... Args>(
+                                            Ret (*)(This *, Args...)) -> Ret (This::*)(Args...) {
+diff --git a/lsplant/src/main/jni/lsplant.cc b/lsplant/src/main/jni/lsplant.cc
+index da1ed41..ae2fa11 100644
+--- a/lsplant/src/main/jni/lsplant.cc
++++ b/lsplant/src/main/jni/lsplant.cc
+@@ -1,4 +1,5 @@
+ module;
++#include "std_all.hpp"
+ 
+ #include "lsplant.hpp"
+ 
+@@ -17,7 +18,6 @@ module;
+ 
+ module lsplant;
+ 
+-import std;
+ 
+ import dex_builder;
+ 

@@ -1,0 +1,15 @@
+# Build outputs & packaged artifacts
+build/
+dist/
+
+# Downloaded & patched third-party dependencies (fetched via scripts/setup-deps.sh)
+third_party/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.iml
+.idea/
+.vscode/
